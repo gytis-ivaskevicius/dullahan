@@ -29,10 +29,10 @@ jobs:
           docker run --rm dullahan:latest /bin/nix --version
           docker run --rm dullahan:latest /bin/sh -c 'test -x /bin/dullahan-boot'
           docker run --rm dullahan:latest /bin/sh -c 'test -x /bin/dullahan-start'
-          # VOLUME /nix is created by the daemon at run time; what matters is
-          # that the image ships nothing in it.
-          docker run --rm dullahan:latest /bin/sh -c 'test -z "$(ls -A /nix)"'
-          docker run --rm dullahan:latest /bin/sh -c 'test ! -e /usr'
+          # --entrypoint skips the boot script, so this is the image itself.
+          # The daemon creates /nix because the image declares it a volume.
+          docker run --rm --entrypoint /bin/sh dullahan:latest -c 'test -z "$(ls -A /nix)"'
+          docker run --rm --entrypoint /bin/sh dullahan:latest -c 'test ! -e /usr'
           docker run --rm dullahan:latest /bin/sh -c 'stat -c %a /tmp | grep -qx 1777'
           docker run --rm dullahan:latest /bin/sh -c 'stat -c %a /etc/nix/nix.conf | grep -qx 666'
       - name: volumes
@@ -42,6 +42,8 @@ jobs:
           docker volume create home
           docker run --rm -v nix:/nix -v home:/home/nixbase dullahan:latest \
             /bin/sh -c 'test -d /nix/store && test -d /nix/var/nix/profiles'
+          docker run --rm -v nix:/nix -v home:/home/nixbase dullahan:latest \
+            /bin/sh -c 'test -z "$(ls -A /nix/store)"'
           docker run --rm -v nix:/nix -v home:/home/nixbase dullahan:latest \
             /bin/nix eval --offline --raw --expr '"ok"' | grep -qx ok
       - name: uid
