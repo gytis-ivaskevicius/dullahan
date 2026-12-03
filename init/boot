@@ -1,0 +1,28 @@
+#!/bin/sh
+# PID 1.  Makes the volumes usable, then replaces itself with Cmd.
+set -eu
+
+HOME=${HOME:-/nixbase}
+export HOME
+# Busybox applets are only for boot and for nix; nothing else puts them on PATH.
+export PATH="/bin/bootstrap:/bin"
+
+mkdir -p /nix/store /nix/var/nix/profiles /nix/var/nix/gcroots "$HOME"
+
+if [ -n "${DULLAHAN_UID:-}" ] && [ "$(id -u)" = 0 ]; then
+  uid=${DULLAHAN_UID%%:*}
+  gid=${DULLAHAN_UID#*:}
+  [ "$gid" = "$DULLAHAN_UID" ] && gid=$uid
+
+  # Re-owning a populated store is slow, so only when the volume is actually
+  # owned by someone else.  Self-healing, unlike a marker file.
+  stale=
+  for d in /nix /nix/store /nix/var "$HOME"; do
+    [ "$(stat -c '%u:%g' "$d")" = "$uid:$gid" ] || stale=1
+  done
+  [ -n "$stale" ] && chown -R "$uid:$gid" /nix "$HOME"
+
+  exec chpst -u "$uid:$gid" "$@"
+fi
+
+exec "$@"

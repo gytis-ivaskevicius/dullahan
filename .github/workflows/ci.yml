@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - run: nix flake check --print-build-logs
+      - run: nix build .#default
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: build image
+        run: nix build .#default -o image.tar.gz
+      - name: load
+        run: docker load -i image.tar.gz
+      - name: image contract
+        run: |
+          set -eux
+          docker run --rm dullahan:latest /bin/nix --version
+          docker run --rm dullahan:latest /bin/sh -c 'test -x /bin/dullahan-boot'
+          docker run --rm dullahan:latest /bin/sh -c 'test -x /bin/dullahan-start'
+          docker run --rm dullahan:latest /bin/sh -c 'test ! -e /nix'
+          docker run --rm dullahan:latest /bin/sh -c 'test ! -e /usr'
+          docker run --rm dullahan:latest /bin/sh -c 'stat -c %a /tmp | grep -qx 1777'
+          docker run --rm dullahan:latest /bin/sh -c 'stat -c %a /etc/nix/nix.conf | grep -qx 666'
+      - name: volumes
+        run: |
+          set -eux
+          docker volume create nix
+          docker volume create home
+          docker run --rm -v nix:/nix -v home:/home/nixbase dullahan:latest \
+            /bin/sh -c 'test -d /nix/store && test -d /nix/var/nix/profiles'
+          docker run --rm -v nix:/nix -v home:/home/nixbase dullahan:latest \
+            /bin/nix eval --offline --raw --expr '"ok"' | grep -qx ok
+      - name: uid
+        run: |
+          set -eux
+          docker run --rm -v nix:/nix -v home:/home/nixbase -e DULLAHAN_UID=1000:1000 \
+            dullahan:latest /bin/sh -c 'test "$(id -u):$(id -g)" = 1000:1000'

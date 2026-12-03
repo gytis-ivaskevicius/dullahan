@@ -1,0 +1,28 @@
+#!/bin/sh
+# Default Cmd.  Switches on first boot, then runs the generation's init.
+set -eu
+
+export PATH="/bin/bootstrap:/bin:${PATH}"
+
+flake=${DULLAHAN_FLAKE:-}
+if [ -f "${HOME}/.config/dullahan/flake.nix" ]; then
+  flake="${HOME}/.config/dullahan"
+fi
+
+# Build and run the generation directly instead of going through the
+# home-manager CLI; the user is whatever the deployment mounted as $HOME.
+if [ ! -x "${HOME}/.nix-profile/bin/dullahan-init" ] && [ -n "$flake" ]; then
+  user=${HOME##*/}
+  generation=$(nix build --no-link --print-out-paths \
+    "${flake}#homeConfigurations.${user}.activationPackage")
+  "${generation}/activate"
+fi
+
+if [ -x "${HOME}/.nix-profile/bin/dullahan-init" ]; then
+  exec "${HOME}/.nix-profile/bin/dullahan-init" "$@"
+fi
+
+printf '[dullahan] no home-manager generation in %s\n' "$HOME" >&2
+printf '[dullahan] set DULLAHAN_FLAKE=<flake>, or run:\n' >&2
+printf '[dullahan] nix build <flake>#homeConfigurations.<user>.activationPackage\n' >&2
+exec cat
