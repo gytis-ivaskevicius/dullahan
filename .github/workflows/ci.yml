@@ -29,7 +29,9 @@ jobs:
           docker run --rm dullahan:latest /bin/nix --version
           docker run --rm dullahan:latest /bin/sh -c 'test -x /bin/dullahan-boot'
           docker run --rm dullahan:latest /bin/sh -c 'test -x /bin/dullahan-start'
-          docker run --rm dullahan:latest /bin/sh -c 'test ! -e /nix'
+          # VOLUME /nix is created by the daemon at run time; what matters is
+          # that the image ships nothing in it.
+          docker run --rm dullahan:latest /bin/sh -c 'test -z "$(ls -A /nix)"'
           docker run --rm dullahan:latest /bin/sh -c 'test ! -e /usr'
           docker run --rm dullahan:latest /bin/sh -c 'stat -c %a /tmp | grep -qx 1777'
           docker run --rm dullahan:latest /bin/sh -c 'stat -c %a /etc/nix/nix.conf | grep -qx 666'
