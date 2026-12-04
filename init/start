@@ -4,8 +4,7 @@ set -eu
 
 # The deployment's identity is the basename of $HOME.  Home Manager's
 # activation script runs under `set -u` and reads $USER; PID 1 may not set it.
-USER=${HOME##*/}
-export USER
+export USER="${HOME##*/}"
 
 # The deployment decides where its flake lives; the base does not guess.
 flake=${FLAKE:-}
