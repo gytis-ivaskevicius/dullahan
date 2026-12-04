@@ -4,7 +4,14 @@ set -eu
 
 export PATH="/bin/bootstrap:/bin:${PATH}"
 
-flake=${DULLAHAN_FLAKE:-}
+# The deployment's identity is the basename of $HOME.  Home Manager's
+# activation script runs under `set -u` and reads $USER (and friends); PID 1
+# does not necessarily export them.
+user=${HOME##*/}
+export USER="$user"
+export LOGNAME="${LOGNAME:-$user}"
+
+flake=${FLAKE:-}
 if [ -f "${HOME}/.config/dullahan/flake.nix" ]; then
   flake="${HOME}/.config/dullahan"
 fi
@@ -12,7 +19,6 @@ fi
 # Build and run the generation directly instead of going through the
 # home-manager CLI; the user is whatever the deployment mounted as $HOME.
 if [ ! -x "${HOME}/.nix-profile/bin/dullahan-init" ] && [ -n "$flake" ]; then
-  user=${HOME##*/}
   generation=$(nix build --no-link --print-out-paths \
     "${flake}#homeConfigurations.${user}.activationPackage")
   "${generation}/activate"
@@ -23,6 +29,6 @@ if [ -x "${HOME}/.nix-profile/bin/dullahan-init" ]; then
 fi
 
 printf '[dullahan] no home-manager generation in %s\n' "$HOME" >&2
-printf '[dullahan] set DULLAHAN_FLAKE=<flake>, or run:\n' >&2
+printf '[dullahan] set FLAKE=<flake>, or run:\n' >&2
 printf '[dullahan] nix build <flake>#homeConfigurations.<user>.activationPackage\n' >&2
 exec cat

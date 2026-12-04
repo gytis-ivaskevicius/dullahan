@@ -7,12 +7,13 @@ export HOME
 # Busybox applets are only for boot and for nix; nothing else puts them on PATH.
 export PATH="/bin/bootstrap:/bin"
 
-mkdir -p /nix/store /nix/var/nix/profiles /nix/var/nix/gcroots "$HOME"
+mkdir -p /nix/store /nix/var/nix/profiles /nix/var/nix/gcroots "$HOME" \
+  "$HOME/.local/state/nix/profiles"
 
-if [ -n "${DULLAHAN_UID:-}" ] && [ "$(id -u)" = 0 ]; then
-  uid=${DULLAHAN_UID%%:*}
-  gid=${DULLAHAN_UID#*:}
-  [ "$gid" = "$DULLAHAN_UID" ] && gid=$uid
+if [ -n "${UID:-}" ] && [ "$(id -u)" = 0 ]; then
+  uid=${UID%%:*}
+  gid=${UID#*:}
+  [ "$gid" = "$UID" ] && gid=$uid
 
   # Re-owning a populated store is slow, so only when the volume is actually
   # owned by someone else.  Self-healing, unlike a marker file.

@@ -49,5 +49,5 @@ jobs:
       - name: uid
         run: |
           set -eux
-          docker run --rm -v nix:/nix -v home:/home/nixbase -e DULLAHAN_UID=1000:1000 \
+          docker run --rm -v nix:/nix -v home:/home/nixbase -e UID=1000:1000 \
             dullahan:latest /bin/sh -c 'test "$(id -u):$(id -g)" = 1000:1000'

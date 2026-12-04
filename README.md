@@ -11,12 +11,12 @@ docker run -v nix:/nix -v home:/home/nixbase dullahan:latest
 ## Contract
 
 `/bin/dullahan-boot` is PID 1: it creates `/nix/{store,var/nix/{profiles,gcroots}}`
-and `$HOME`, then execs `/bin/dullahan-start`. With `DULLAHAN_UID=uid[:gid]` it
+and `$HOME`, then execs `/bin/dullahan-start`. With `UID=uid[:gid]` it
 chowns the volumes once and drops privileges.
 
 `dullahan-start` builds `<flake>#homeConfigurations.<user>.activationPackage`
 and runs it when there is no generation yet, then execs
-`~/.nix-profile/bin/dullahan-init`. The flake is `DULLAHAN_FLAKE` or
+`~/.nix-profile/bin/dullahan-init`. The flake is `FLAKE` or
 `~/.config/dullahan`; the user is `basename $HOME`.
 
 Image config: `/bin/nix`, `/bin/bootstrap/` (off PATH), `/etc/nix/nix.conf`
@@ -29,7 +29,7 @@ dullahan.lib.mkImage {
   name = "celty";
   home = "/home/celty";
   users = [ { name = "celty"; uid = 1000; gid = 1000; home = "/home/celty"; } ];
-  env = [ "DULLAHAN_FLAKE=/etc/dullahan/flake" ];
+  env = [ "FLAKE=/etc/dullahan/flake" ];
   extraCommands = "mkdir -p etc/dullahan/flake && cp -a ${flake}/. etc/dullahan/flake/";
 }
 ```
