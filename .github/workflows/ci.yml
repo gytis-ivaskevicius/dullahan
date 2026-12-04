@@ -29,12 +29,13 @@ jobs:
           docker run --rm dullahan:latest /bin/nix --version
           docker run --rm dullahan:latest /bin/sh -c 'test -x /bin/dullahan-boot'
           docker run --rm dullahan:latest /bin/sh -c 'test -x /bin/dullahan-start'
-          # --entrypoint skips the boot script, so this is the image itself.
-          # The daemon creates /nix because the image declares it a volume.
-          docker run --rm --entrypoint /bin/sh dullahan:latest -c 'test -z "$(ls -A /nix)"'
-          docker run --rm --entrypoint /bin/sh dullahan:latest -c 'test ! -e /usr'
-          docker run --rm dullahan:latest /bin/sh -c 'stat -c %a /tmp | grep -qx 1777'
-          docker run --rm dullahan:latest /bin/sh -c 'stat -c %a /etc/nix/nix.conf | grep -qx 666'
+          # --entrypoint skips boot; PATH supplies busybox for inspection.
+          docker run --rm --entrypoint /bin/sh -e PATH=/bin/bootstrap:/bin dullahan:latest -c 'test -z "$(ls -A /nix)"'
+          docker run --rm --entrypoint /bin/sh -e PATH=/bin/bootstrap:/bin dullahan:latest -c 'test -L /usr/bin/env && test "$(ls -A /usr/bin)" = env'
+          docker run --rm --entrypoint /bin/sh -e PATH=/bin/bootstrap:/bin dullahan:latest -c 'stat -c %a /tmp | grep -qx 1777'
+          docker run --rm --entrypoint /bin/sh -e PATH=/bin/bootstrap:/bin dullahan:latest -c 'stat -c %a /etc/nix/nix.conf | grep -qx 666'
+          # boot hands over the deployment PATH; busybox stays hidden.
+          docker run --rm dullahan:latest /bin/sh -c 'case ":$PATH:" in *:/bin/bootstrap:*) exit 1;; esac; ! command -v ls'
       - name: volumes
         run: |
           set -eux
@@ -43,11 +44,11 @@ jobs:
           docker run --rm -v nix:/nix -v home:/home/nixbase dullahan:latest \
             /bin/sh -c 'test -d /nix/store && test -d /nix/var/nix/profiles'
           docker run --rm -v nix:/nix -v home:/home/nixbase dullahan:latest \
-            /bin/sh -c 'test -z "$(ls -A /nix/store)"'
+            /bin/sh -c 'test -z "$(/bin/bootstrap/ls -A /nix/store)"'
           docker run --rm -v nix:/nix -v home:/home/nixbase dullahan:latest \
             /bin/nix eval --offline --raw --expr '"ok"' | grep -qx ok
       - name: uid
         run: |
           set -eux
           docker run --rm -v nix:/nix -v home:/home/nixbase -e UID=1000:1000 \
-            dullahan:latest /bin/sh -c 'test "$(id -u):$(id -g)" = 1000:1000'
+            dullahan:latest /bin/sh -c 'test "$(/bin/bootstrap/id -u):$(/bin/bootstrap/id -g)" = 1000:1000'

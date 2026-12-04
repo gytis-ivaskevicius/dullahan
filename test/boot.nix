@@ -47,7 +47,7 @@ pkgs.runCommand "dullahan-check-boot"
     boot() {
       HOME=/home/nixbase proot -r "$PWD/root" -b "$PWD/vol:/nix" \
         -b "$PWD/home:/home/nixbase" -b /proc -b /dev -w / \
-        /bin/dullahan-boot "$@"
+        /usr/bin/env "PATH=''${PAYLOAD_PATH:-$PATH}" /bin/dullahan-boot "$@"
     }
 
     # Fresh volume: boot creates the layout and nix runs from it.
@@ -62,9 +62,16 @@ pkgs.runCommand "dullahan-check-boot"
       --expr 'derivation { name = "t"; system = "x86_64-linux"; builder = "/bin/sh"; args = [ "-c" "echo built > $out" ]; }' > out
     grep -q '/nix/store/' out || fail "nix build failed"
 
-    # No upper layer: explain and idle rather than crash.
-    boot /bin/dullahan-start < /dev/null > out 2>&1 || true
+    # No upper layer: explain and exit non-zero.
+    if boot /bin/dullahan-start < /dev/null > out 2>&1; then
+      fail "start succeeded without a flake"
+    fi
     grep -q 'activationPackage' out || fail "start does not explain the next step"
+
+    # Boot hands over the deployment PATH, not its bootstrap one.
+    PAYLOAD_PATH=/usr/bin:/bin boot /bin/sh -c \
+      'case ":$PATH:" in *:/bin/bootstrap:*) exit 1;; esac; printf "%s" "$PATH"' > out
+    grep -qx '/usr/bin:/bin' out || fail "boot leaked the bootstrap PATH"
 
     echo "boot checks passed"
     touch $out
