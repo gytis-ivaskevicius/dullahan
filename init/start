@@ -11,10 +11,8 @@ user=${HOME##*/}
 export USER="$user"
 export LOGNAME="${LOGNAME:-$user}"
 
+# The deployment decides where its flake lives; the base does not guess.
 flake=${FLAKE:-}
-if [ -f "${HOME}/.config/dullahan/flake.nix" ]; then
-  flake="${HOME}/.config/dullahan"
-fi
 
 # Build and run the generation directly instead of going through the
 # home-manager CLI; the user is whatever the deployment mounted as $HOME.
