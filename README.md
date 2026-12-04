@@ -17,7 +17,8 @@ chowns the volumes once and drops privileges.
 `dullahan-start` builds `<flake>#homeConfigurations.<user>.activationPackage`
 and runs it when there is no generation yet, then execs
 `~/.nix-profile/bin/dullahan-init`. The flake is `FLAKE` or
-`~/.config/dullahan`; the user is `basename $HOME`.
+`~/.config/dullahan`; the user is `basename $HOME`. With neither a
+generation nor a flake it reports what is missing and exits non-zero.
 
 Image config: `/bin/nix`, `/bin/bootstrap/` (off PATH), `/etc/nix/nix.conf`
 (0666), CA bundle, `/etc/os-release`, `/etc/{passwd,group}`.

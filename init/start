@@ -28,7 +28,7 @@ if [ -x "${HOME}/.nix-profile/bin/dullahan-init" ]; then
   exec "${HOME}/.nix-profile/bin/dullahan-init" "$@"
 fi
 
-printf '[dullahan] no home-manager generation in %s\n' "$HOME" >&2
+printf '[dullahan] no home-manager generation in %s and no flake configured\n' "$HOME" >&2
 printf '[dullahan] set FLAKE=<flake>, or run:\n' >&2
 printf '[dullahan] nix build <flake>#homeConfigurations.<user>.activationPackage\n' >&2
-exec cat
+exit 1
