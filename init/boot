@@ -2,9 +2,12 @@
 # PID 1.  Makes the volumes usable, then replaces itself with Cmd.
 set -eu
 
-HOME=${HOME:-/nixbase}
+HOME=${HOME:-/home/nixbase}
 export HOME
-# Busybox applets are only for boot and for nix; nothing else puts them on PATH.
+
+# Busybox applets are only for boot and for nix.  Keep the deployment's PATH
+# and hand it back untouched once boot is done, so the applets do not leak.
+deploy_path=${PATH:-$HOME/.nix-profile/bin:/bin}
 export PATH="/bin/bootstrap:/bin"
 
 mkdir -p /nix/store /nix/var/nix/profiles /nix/var/nix/gcroots "$HOME" \
@@ -23,7 +26,9 @@ if [ -n "${UID:-}" ] && [ "$(id -u)" = 0 ]; then
   done
   [ -n "$stale" ] && chown -R "$uid:$gid" /nix "$HOME"
 
-  exec chpst -u "$uid:$gid" "$@"
+  export PATH="$deploy_path"
+  exec /bin/bootstrap/chpst -u "$uid:$gid" "$@"
 fi
 
+export PATH="$deploy_path"
 exec "$@"

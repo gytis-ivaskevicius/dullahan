@@ -37,7 +37,7 @@
 
           extraCommands = ''
             set -eu
-            mkdir -p bin/bootstrap etc/nix etc/ssl/certs tmp
+            mkdir -p bin/bootstrap etc/nix etc/ssl/certs tmp usr/bin
 
             cp -L ${static.nix}/bin/nix bin/nix
             for c in nix-build nix-env nix-store; do
@@ -51,6 +51,11 @@
               ln -s busybox "bin/bootstrap/$a"
             done
             ln -s bootstrap/busybox bin/sh
+
+            # /bin/sh stays busybox ash.  Anything that needs bash uses
+            # `#!/usr/bin/env bash`, so provide the POSIX lookup path; bash
+            # itself comes from the deployment's profile.
+            ln -s /bin/bootstrap/env usr/bin/env
 
             # 0666: substituters and trusted keys should be addable at runtime.
             install -m 0666 ${./nix.conf} etc/nix/nix.conf

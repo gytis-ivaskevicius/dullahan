@@ -19,10 +19,13 @@ and runs it when there is no generation yet, then execs
 `~/.nix-profile/bin/dullahan-init`. The flake comes from `FLAKE`, set by the
 deployment; the base does not guess a path. The user is `basename $HOME`.
 With no generation and no `FLAKE`, it reports what is missing and exits
-non-zero.
+non-zero.  Boot restores the deployment's `PATH` before handing over, so the
+busybox applets are not visible afterwards.
 
-Image config: `/bin/nix`, `/bin/bootstrap/` (off PATH), `/etc/nix/nix.conf`
-(0666), CA bundle, `/etc/os-release`, `/etc/{passwd,group}`.
+Image config: `/bin/nix`, `/bin/sh` (busybox ash), `/bin/bootstrap/` (off
+PATH), `/usr/bin/env` (for `#!/usr/bin/env bash`; bash comes from the
+profile), `/etc/nix/nix.conf` (0666), CA bundle, `/etc/os-release`,
+`/etc/{passwd,group}`.
 
 ## Derived images
 

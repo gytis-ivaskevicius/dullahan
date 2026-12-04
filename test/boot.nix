@@ -26,7 +26,9 @@ pkgs.runCommand "dullahan-check-boot"
 
     # The volume owns /nix; the image must not ship any part of it.
     test ! -e root/nix || fail "/nix present in image"
-    test ! -e root/usr || fail "/usr present in image"
+    test -L root/usr/bin/env || fail "no /usr/bin/env"
+    [ "$(ls -A root/usr)" = bin ] && [ "$(ls -A root/usr/bin)" = env ] \
+      || fail "/usr contains more than bin/env"
     test -f root/bin/nix || fail "no /bin/nix"
     file root/bin/nix | grep -q 'statically linked' || fail "/bin/nix is dynamic"
     [ "$(stat -c %a root/tmp)" = 1777 ] || fail "/tmp is not 1777"

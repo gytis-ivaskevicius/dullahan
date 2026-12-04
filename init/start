@@ -2,8 +2,6 @@
 # Default Cmd.  Switches on first boot, then runs the generation's init.
 set -eu
 
-export PATH="/bin/bootstrap:/bin:${PATH}"
-
 # The deployment's identity is the basename of $HOME.  Home Manager's
 # activation script runs under `set -u` and reads $USER (and friends); PID 1
 # does not necessarily export them.
