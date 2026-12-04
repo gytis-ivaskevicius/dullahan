@@ -34,20 +34,20 @@ pkgs.runCommand "dullahan-check-boot"
     [ "$(stat -c %a root/tmp)" = 1777 ] || fail "/tmp is not 1777"
     [ "$(stat -c %a root/etc/nix/nix.conf)" = 666 ] || fail "nix.conf is not writable"
     grep -q '^root:' root/etc/passwd || fail "no root in /etc/passwd"
-    test -x root/bin/dullahan-start || fail "start missing"
+    test -x root/bin/bootstrap/dullahan-start || fail "start missing"
     # Every busybox applet, not a hand-picked subset, and off PATH.
     test -x root/bin/bootstrap/sed || fail "busybox applets are not all linked"
     test -x root/bin/bootstrap/awk || fail "busybox applets are not all linked"
     test ! -e root/bin/ls || fail "busybox applets leaked onto PATH"
     test -x root/bin/sh || fail "no /bin/sh"
-    grep -q '^ID=dullahan$' root/etc/os-release || fail "no os-release"
+    grep -q '^ID="dullahan"$' root/etc/os-release || fail "no os-release"
 
     mkdir -p vol home
 
     boot() {
       HOME=/home/nixbase proot -r "$PWD/root" -b "$PWD/vol:/nix" \
         -b "$PWD/home:/home/nixbase" -b /proc -b /dev -w / \
-        /usr/bin/env "PATH=''${PAYLOAD_PATH:-$PATH}" /bin/dullahan-boot "$@"
+        /bin/bootstrap/dullahan-boot "$@"
     }
 
     # Fresh volume: boot creates the layout and nix runs from it.
@@ -63,15 +63,10 @@ pkgs.runCommand "dullahan-check-boot"
     grep -q '/nix/store/' out || fail "nix build failed"
 
     # No upper layer: explain and exit non-zero.
-    if boot /bin/dullahan-start < /dev/null > out 2>&1; then
+    if boot /bin/bootstrap/dullahan-start < /dev/null > out 2>&1; then
       fail "start succeeded without a flake"
     fi
     grep -q 'activationPackage' out || fail "start does not explain the next step"
-
-    # Boot hands over the deployment PATH, not its bootstrap one.
-    PAYLOAD_PATH=/usr/bin:/bin boot /bin/sh -c \
-      'case ":$PATH:" in *:/bin/bootstrap:*) exit 1;; esac; printf "%s" "$PATH"' > out
-    grep -qx '/usr/bin:/bin' out || fail "boot leaked the bootstrap PATH"
 
     echo "boot checks passed"
     touch $out

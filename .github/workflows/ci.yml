@@ -27,8 +27,8 @@ jobs:
         run: |
           set -eux
           docker run --rm dullahan:latest /bin/nix --version
-          docker run --rm dullahan:latest /bin/sh -c 'test -x /bin/dullahan-boot'
-          docker run --rm dullahan:latest /bin/sh -c 'test -x /bin/dullahan-start'
+          docker run --rm dullahan:latest /bin/sh -c 'test -x /bin/bootstrap/dullahan-boot'
+          docker run --rm dullahan:latest /bin/sh -c 'test -x /bin/bootstrap/dullahan-start'
           # --entrypoint skips boot; PATH supplies busybox for inspection.
           docker run --rm --entrypoint /bin/sh -e PATH=/bin/bootstrap:/bin dullahan:latest -c 'test -z "$(ls -A /nix)"'
           docker run --rm --entrypoint /bin/sh -e PATH=/bin/bootstrap:/bin dullahan:latest -c 'test -L /usr/bin/env && test "$(ls -A /usr/bin)" = env'

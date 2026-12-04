@@ -2,18 +2,13 @@
 # PID 1.  Makes the volumes usable, then replaces itself with Cmd.
 set -eu
 
-HOME=${HOME:-/home/nixbase}
-export HOME
+# The manifest sets HOME; this is only a fallback for a direct invocation.
+export HOME="${HOME:-/home/nixbase}"
 
-# Busybox applets are only for boot and for nix.  Keep the deployment's PATH
-# and hand it back untouched once boot is done, so the applets do not leak.
-deploy_path=${PATH:-$HOME/.nix-profile/bin:/bin}
-export PATH="/bin/bootstrap:/bin"
+/bin/bootstrap/mkdir -p /nix/store /nix/var/nix/profiles /nix/var/nix/gcroots \
+  "$HOME" "$HOME/.local/state/nix/profiles"
 
-mkdir -p /nix/store /nix/var/nix/profiles /nix/var/nix/gcroots "$HOME" \
-  "$HOME/.local/state/nix/profiles"
-
-if [ -n "${UID:-}" ] && [ "$(id -u)" = 0 ]; then
+if [ -n "${UID:-}" ] && [ "$(/bin/bootstrap/id -u)" = 0 ]; then
   uid=${UID%%:*}
   gid=${UID#*:}
   [ "$gid" = "$UID" ] && gid=$uid
@@ -22,13 +17,11 @@ if [ -n "${UID:-}" ] && [ "$(id -u)" = 0 ]; then
   # owned by someone else.  Self-healing, unlike a marker file.
   stale=
   for d in /nix /nix/store /nix/var "$HOME"; do
-    [ "$(stat -c '%u:%g' "$d")" = "$uid:$gid" ] || stale=1
+    [ "$(/bin/bootstrap/stat -c '%u:%g' "$d")" = "$uid:$gid" ] || stale=1
   done
-  [ -n "$stale" ] && chown -R "$uid:$gid" /nix "$HOME"
+  [ -n "$stale" ] && /bin/bootstrap/chown -R "$uid:$gid" /nix "$HOME"
 
-  export PATH="$deploy_path"
   exec /bin/bootstrap/chpst -u "$uid:$gid" "$@"
 fi
 
-export PATH="$deploy_path"
 exec "$@"

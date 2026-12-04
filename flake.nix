@@ -8,6 +8,7 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
+      lib = nixpkgs.lib;
       static = pkgs.pkgsStatic;
 
       mkImage =
@@ -20,13 +21,24 @@
           # Appended to the base passwd/group.  A derived image needs its own
           # account only if it drops privileges to a name.
           users ? [ ],
+          # /etc/os-release.  Defaults follow `name`; a derived image overrides
+          # what it wants (ID, PRETTY_NAME, ...).
+          osRelease ? { },
           # Runs in the writable layer: add files, then chmod what must not be
           # read-only.  Directory `bin/`, `etc/` etc. already exist.
           extraCommands ? "",
-          cmd ? [ "/bin/dullahan-start" ],
+          cmd ? [ "/bin/bootstrap/dullahan-start" ],
           env ? [ ],
           volumes ? { },
         }:
+        let
+          release = {
+            NAME = name;
+            ID = name;
+            PRETTY_NAME = "${name} (Nix runtime for containers)";
+            VERSION_ID = "1";
+          } // osRelease;
+        in
         pkgs.dockerTools.buildLayeredImage {
           inherit name tag;
           # Both are needed to keep /nix/store out of the image: the volume
@@ -61,13 +73,12 @@
             install -m 0666 ${./nix.conf} etc/nix/nix.conf
             install -m 0644 ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt \
               etc/ssl/certs/ca-certificates.crt
-            install -m 0755 ${./init/boot} bin/dullahan-boot
-            install -m 0755 ${./init/start} bin/dullahan-start
+            install -m 0755 ${./init/boot} bin/bootstrap/dullahan-boot
+            install -m 0755 ${./init/start} bin/bootstrap/dullahan-start
 
-            printf 'NAME="dullahan"\n' > etc/os-release
-            printf 'ID=dullahan\n' >> etc/os-release
-            printf 'PRETTY_NAME="dullahan (Nix runtime for containers)"\n' >> etc/os-release
-            printf 'VERSION_ID="1"\n' >> etc/os-release
+            printf '%s\n' ${
+              lib.escapeShellArgs (lib.mapAttrsToList (k: v: "${k}=\"${v}\"") release)
+            } > etc/os-release
 
             printf 'root:x:0:0:root:/root:/bin/sh\n' > etc/passwd
             printf 'root:x:0:\n' > etc/group
@@ -91,7 +102,7 @@
               "HOME=${home}"
             ]
             ++ env;
-            Entrypoint = [ "/bin/dullahan-boot" ];
+            Entrypoint = [ "/bin/bootstrap/dullahan-boot" ];
             Cmd = cmd;
             WorkingDir = home;
             StopSignal = "SIGTERM";

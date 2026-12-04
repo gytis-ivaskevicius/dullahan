@@ -26,11 +26,14 @@ pkgs.runCommand "dullahan-check-derived"
           }
         ];
         home = "/home/celty";
+        osRelease = {
+          NAME = "celty";
+          ID = "celty";
+        };
         volumes = { "/home/celty" = { }; };
         extraCommands = ''
           echo marker > etc/celty-marker
           chmod 0644 etc/celty-marker
-          printf 'ID=celty\n' > etc/os-release
         '';
       }
     }
@@ -45,7 +48,8 @@ pkgs.runCommand "dullahan-check-derived"
     grep -qx 'root:x:0:0:root:/root:/bin/sh' root/etc/passwd || fail "root entry lost"
     [ "$(cat root/etc/celty-marker)" = marker ] || fail "extraCommands did not run"
     [ "$(stat -c %a root/etc/celty-marker)" = 644 ] || fail "extraCommands modes not applied"
-    grep -qx 'ID=celty' root/etc/os-release || fail "os-release not overridable"
+    grep -qx 'NAME="celty"' root/etc/os-release || fail "os-release NAME not overridable"
+    grep -qx 'ID="celty"' root/etc/os-release || fail "os-release ID not overridable"
     test ! -e root/nix || fail "/nix leaked into derived image"
 
     echo "derived checks passed"

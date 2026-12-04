@@ -3,11 +3,9 @@
 set -eu
 
 # The deployment's identity is the basename of $HOME.  Home Manager's
-# activation script runs under `set -u` and reads $USER (and friends); PID 1
-# does not necessarily export them.
-user=${HOME##*/}
-export USER="$user"
-export LOGNAME="${LOGNAME:-$user}"
+# activation script runs under `set -u` and reads $USER; PID 1 may not set it.
+USER=${HOME##*/}
+export USER
 
 # The deployment decides where its flake lives; the base does not guess.
 flake=${FLAKE:-}
@@ -15,8 +13,8 @@ flake=${FLAKE:-}
 # Build and run the generation directly instead of going through the
 # home-manager CLI; the user is whatever the deployment mounted as $HOME.
 if [ ! -x "${HOME}/.nix-profile/bin/dullahan-init" ] && [ -n "$flake" ]; then
-  generation=$(nix build --no-link --print-out-paths \
-    "${flake}#homeConfigurations.${user}.activationPackage")
+  generation=$(/bin/nix build --no-link --print-out-paths \
+    "${flake}#homeConfigurations.${USER}.activationPackage")
   "${generation}/activate"
 fi
 
